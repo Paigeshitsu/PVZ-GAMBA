@@ -1,0 +1,13 @@
+.env
+.env.save
+venv/
+db.sqlite3
+*.sqlite3
+__pycache__/
+*.pyc
+.ruff_cache/
+media/
+staticfiles/
+*.log
+lbc-api/node_modules/
+lbc-api/package-lock.json

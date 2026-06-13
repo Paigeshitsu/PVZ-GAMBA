@@ -11,3 +11,4 @@ lbc-api/package-lock.json
 thesis/__pycache__/
 requests_app/__pycache__/
 requests_app/migrations/
+.vercel

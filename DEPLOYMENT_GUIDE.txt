@@ -1,0 +1,329 @@
+CATC Registration System Deployment Instructions
+
+Use this guide to deploy the CATC Registration System to Vercel with a Neon PostgreSQL database.
+
+
+Prerequisites
+
+Install the following before starting:
+
+- Python 3.12 or newer
+- Node.js and npm
+- Git
+- A Vercel account
+- A Neon account
+- A Hostinger account, if you will use the catcreg.online domain
+
+
+Project Folder
+
+Run deployment commands from the Django project folder:
+
+cd thesis
+
+The main deployment files are:
+
+- manage.py
+- requirements.txt
+- thesis/settings.py
+- api/index.py
+- vercel.json
+- .vercelignore
+- runtime.txt
+
+
+Step 1: Install Dependencies
+
+From inside the thesis folder, run:
+
+python -m pip install -r requirements.txt
+
+Make sure requirements.txt includes these production packages:
+
+- dj-database-url
+- psycopg2-binary
+- whitenoise
+
+
+Step 2: Create a Neon PostgreSQL Database
+
+1. Log in to Neon.
+2. Create a new Neon project.
+3. Create or use the default database.
+4. Copy the pooled PostgreSQL connection string.
+
+Use this connection string as DATABASE_URL.
+
+Example format:
+
+postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require&channel_binding=require
+
+Do not place the real DATABASE_URL directly in the source code.
+
+
+Step 3: Generate a Django Secret Key
+
+Run:
+
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+
+Save the generated value. You will use it as SECRET_KEY.
+
+
+Step 4: Set Local Environment Variables
+
+Set these variables before running migrations and checks against Neon.
+
+PowerShell:
+
+$env:DATABASE_URL="YOUR_NEON_DATABASE_URL"
+$env:DEBUG="False"
+$env:SECRET_KEY="YOUR_DJANGO_SECRET_KEY"
+$env:ALLOWED_HOSTS="catcreg.online,www.catcreg.online,catc-registration-system.vercel.app,.vercel.app"
+$env:PUBLIC_BASE_URL="https://catcreg.online"
+$env:CSRF_TRUSTED_ORIGINS="https://catcreg.online,https://www.catcreg.online,https://catc-registration-system.vercel.app,https://*.vercel.app"
+$env:SECURE_SSL_REDIRECT="True"
+$env:SECURE_HSTS_SECONDS="31536000"
+
+If you are not using catcreg.online, replace the domain values with your own domain or Vercel URL.
+
+
+Step 5: Check the Django Configuration
+
+Run:
+
+python manage.py check
+python manage.py check --deploy
+
+Fix any errors before continuing.
+
+
+Step 6: Run Database Migrations
+
+Make sure DATABASE_URL points to Neon, then run:
+
+python manage.py migrate --noinput
+
+This creates the required database tables in Neon.
+
+
+Step 7: Load Starter Data
+
+To load the prepared system data, run one of the following commands.
+
+If final_natural_data.json is in the repository root:
+
+python manage.py loaddata ../final_natural_data.json
+
+If final_natural_data.json is inside the thesis folder:
+
+python manage.py loaddata final_natural_data.json
+
+Verify the data:
+
+python manage.py shell -c "from django.contrib.auth.models import User, Group; from requests_app.models import StudentMasterList, DocumentType, DocumentRequest; print('users', User.objects.count()); print('groups', Group.objects.count()); print('students', StudentMasterList.objects.count()); print('document_types', DocumentType.objects.count()); print('requests', DocumentRequest.objects.count())"
+
+
+Step 8: Collect Static Files
+
+Run:
+
+python manage.py collectstatic --noinput
+
+If this command fails, fix static file configuration before deploying.
+
+
+Step 9: Link the Project to Vercel
+
+Run:
+
+npx vercel@latest link
+
+Follow the prompts:
+
+1. Select the correct Vercel account or team.
+2. Link to an existing project or create a new one.
+3. Use the thesis folder as the project root.
+
+For the existing project, you can run:
+
+npx vercel@latest link --yes --project catc-registration-system --scope paigeshitsus-projects
+
+
+Step 10: Add Environment Variables in Vercel
+
+Open the Vercel project dashboard.
+
+Go to:
+
+Settings > Environment Variables
+
+Add these variables for Production:
+
+DATABASE_URL=YOUR_NEON_DATABASE_URL
+DEBUG=False
+SECRET_KEY=YOUR_DJANGO_SECRET_KEY
+ALLOWED_HOSTS=catcreg.online,www.catcreg.online,catc-registration-system.vercel.app,.vercel.app
+PUBLIC_BASE_URL=https://catcreg.online
+CSRF_TRUSTED_ORIGINS=https://catcreg.online,https://www.catcreg.online,https://catc-registration-system.vercel.app,https://*.vercel.app
+SECURE_SSL_REDIRECT=True
+SECURE_HSTS_SECONDS=31536000
+
+Add these only if the project uses the related services:
+
+EMAIL_HOST_USER=YOUR_EMAIL_ADDRESS
+EMAIL_HOST_PASSWORD=YOUR_EMAIL_APP_PASSWORD
+HTTPSMS_API_KEY=YOUR_HTTPSMS_API_KEY
+HTTPSMS_FROM_NUMBER=YOUR_HTTPSMS_FROM_NUMBER
+SEMAPHORE_API_KEY=YOUR_SEMAPHORE_API_KEY
+SEMAPHORE_SENDER_NAME=CATC Portal
+SMS_API_KEY=YOUR_SMS_API_KEY
+SMS_API_URL=YOUR_SMS_API_URL
+XENDIT_SECRET_KEY=YOUR_XENDIT_SECRET_KEY
+XENDIT_CALLBACK_TOKEN=YOUR_XENDIT_CALLBACK_TOKEN
+XENDIT_REDIRECT_URL=https://catcreg.online/payment/success/
+TRACKINGMORE_API_KEY=YOUR_TRACKINGMORE_API_KEY
+
+
+Step 11: Deploy to Vercel
+
+Run:
+
+npx vercel@latest deploy --prod
+
+If deploying under the existing Vercel team, run:
+
+npx vercel@latest deploy --prod --scope paigeshitsus-projects
+
+Wait until Vercel reports the deployment as ready.
+
+
+Step 12: Add the Custom Domain in Vercel
+
+Open the Vercel project dashboard.
+
+Go to:
+
+Settings > Domains
+
+Add:
+
+catcreg.online
+www.catcreg.online
+
+CLI alternative:
+
+npx vercel@latest domains add catcreg.online --scope paigeshitsus-projects
+npx vercel@latest domains add www.catcreg.online --scope paigeshitsus-projects
+
+
+Step 13: Configure Hostinger DNS
+
+Open Hostinger DNS Zone Editor for catcreg.online.
+
+Set these records:
+
+Type: A
+Name: @
+Content: 76.76.21.21
+TTL: 300
+
+Type: A
+Name: www
+Content: 76.76.21.21
+TTL: 300
+
+Remove or replace old records that point to another server.
+
+For example, replace this old record:
+
+Type: A
+Name: @
+Content: 76.13.220.96
+
+Wait for DNS propagation after saving the DNS changes.
+
+
+Step 14: Verify DNS
+
+Run:
+
+Resolve-DnsName catcreg.online -Type A
+Resolve-DnsName www.catcreg.online -Type A
+
+Both should resolve to:
+
+76.76.21.21
+
+
+Step 15: Verify the Live Website
+
+Check the homepage:
+
+curl -I https://catcreg.online
+
+Expected response:
+
+HTTP/1.1 200 OK
+
+Check the admin route:
+
+curl -I https://catcreg.online/admin/
+
+Expected response:
+
+HTTP/1.1 302 Found
+
+Check a database-backed endpoint:
+
+curl https://catcreg.online/api/document-types/
+
+Expected response:
+
+HTTP 200 with a JSON list of document types.
+
+
+Troubleshooting
+
+If the domain opens the old server:
+Update the Hostinger A record for @ to 76.76.21.21.
+
+If Django shows DisallowedHost:
+Add the domain to ALLOWED_HOSTS in Vercel, then redeploy.
+
+If forms fail CSRF verification:
+Add the full HTTPS domain to CSRF_TRUSTED_ORIGINS, then redeploy.
+
+If static files do not load:
+Check that whitenoise is installed, WhiteNoiseMiddleware is enabled, and collectstatic succeeds.
+
+If database tables are missing:
+Run migrations with DATABASE_URL pointing to Neon.
+
+If the app has no starter data:
+Load final_natural_data.json with manage.py loaddata.
+
+
+Security Checklist
+
+Before considering the deployment complete:
+
+- DEBUG is False.
+- SECRET_KEY is unique for production.
+- DATABASE_URL is stored only as an environment variable.
+- API keys and passwords are stored only as environment variables.
+- Hostinger DNS points to Vercel.
+- HTTPS works on the production domain.
+- Xendit redirect and callback settings use the production domain.
+
+
+Production Reference
+
+Vercel project:
+paigeshitsus-projects/catc-registration-system
+
+Production domain:
+https://catcreg.online
+
+Fallback Vercel domain:
+https://catc-registration-system.vercel.app
